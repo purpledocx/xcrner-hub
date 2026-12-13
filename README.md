@@ -155,45 +155,44 @@ Analyze password strength.
 
 ---
 
-## POST `/scan`
+## WebSocket `/ws/scan`
 
-Scan a target host for open ports.
+Live port scan. The client opens a WebSocket, sends one JSON message with the target and port range, and receives one result per port **as soon as it is checked**, followed by a completion message.
 
-### Request
-
-```json
-{
-  "target": "127.0.0.1",
-  "ports": [22, 80, 443, 8000]
-}
-```
-
-### Response
+### Client → server
 
 ```json
 {
-  "target": "127.0.0.1",
-  "results": [
-    {
-      "port": 22,
-      "status": "closed"
-    },
-    {
-      "port": 80,
-      "status": "closed"
-    },
-    {
-      "port": 443,
-      "status": "closed"
-    },
-    {
-      "port": 8000,
-      "status": "open"
-    }
-  ],
-  "scan_duration_ms": 142
+  "host": "127.0.0.1",
+  "start": 1,
+  "end": 1024
 }
 ```
+
+### Server → client (one message per port, in completion order)
+
+```json
+{ "port": 8000, "status": "open" }
+```
+
+```json
+{ "port": 22, "status": "closed" }
+```
+
+### Server → client (when done)
+
+```json
+{ "status": "completed" }
+```
+
+### How it works
+
+- Each port is checked with `asyncio.open_connection` and a 0.5 s timeout.
+- An `asyncio.Semaphore(200)` caps the number of simultaneous connections.
+- `asyncio.as_completed` streams every result over the WebSocket immediately, so the UI shows live progress.
+- Closing the socket from the client (the **Stop Scan** button) ends the scan.
+
+> Only scan hosts you own or have permission to test. CORS is open (`*`) for local development only.
 
 ---
 
@@ -223,20 +222,19 @@ const checkPassword = async () => {
 ## Port Scanner
 
 ```javascript
-const scanNetwork = async () => {
-  const response = await fetch("http://127.0.0.1:8000/scan", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      target: "127.0.0.1",
-      ports: [8000, 5173],
-    }),
-  });
+const ws = new WebSocket("ws://127.0.0.1:8000/ws/scan");
 
-  const data = await response.json();
-  console.log(data);
+ws.onopen = () => {
+  ws.send(JSON.stringify({ host: "127.0.0.1", start: 8000, end: 8010 }));
+};
+
+ws.onmessage = (event) => {
+  const data = JSON.parse(event.data);
+  if (data.status === "completed") {
+    ws.close();
+    return;
+  }
+  console.log(`port ${data.port}: ${data.status}`);
 };
 ```
 
