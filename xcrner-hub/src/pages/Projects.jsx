@@ -36,6 +36,7 @@ export default function Projects() {
       <div className="grid w-full max-w-7xl grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3 justify-items-center">
         {PROJECTS.map((project) => (
           <article
+            key={project.id}
             className="
               group flex h-72 w-72 flex-col 
               rounded-3xl 

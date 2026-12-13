@@ -24,7 +24,7 @@ A centralized platform providing powerful security and networking utilities, inc
 |-----------|--------------|
 | **Frontend** | React 19 • React Router • Vite • Tailwind CSS • Lucide Icons |
 | **Backend** | Python 3.10+ • FastAPI • Uvicorn • Pydantic |
-| **Tooling** | npm • Node.js • Git |
+| **Tooling** | pnpm • Node.js • Git |
 
 ---
 # Installation
@@ -74,13 +74,19 @@ cd xcrner-hub
 Install dependencies.
 
 ```bash
-npm install
+pnpm install
 ```
 
-Start the development server.
+Start the development server (frontend only).
 
 ```bash
-npm run dev
+pnpm dev
+```
+
+Or start frontend and backend together with one command:
+
+```bash
+pnpm start
 ```
 
 Open:
@@ -242,7 +248,7 @@ Generate an optimized frontend build.
 
 ```bash
 cd xcrner-hub
-npm run build
+pnpm build
 ```
 
 The production files will be generated inside:
